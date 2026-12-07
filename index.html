@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Paper Trail">
+<meta name="theme-color" content="#2f5d50">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Paper Trail</title>
+<style>
+:root{--green:#2f5d50;--green2:#e7f0ec;--ink:#1f2a27;--muted:#6b7773;--line:#d9e0dd;--bg:#f6f7f5;--warn:#b5462f;--amber:#a86b00;--card:#fff}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:5;background:var(--green);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;display:flex;align-items:center;gap:10px}
+header h1{font-size:20px;margin:0;flex:1}
+header select{font-size:16px;padding:6px 8px;border-radius:8px;border:0;max-width:52%}
+main{padding:12px 12px calc(env(safe-area-inset-bottom) + 84px);max-width:1200px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:5;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;padding:10px 2px 12px;font-size:13px;color:var(--muted)}
+nav button b{display:block;font-size:22px;line-height:1.1}
+nav button.on{color:var(--green);font-weight:600}
+.cols{display:grid;gap:14px}
+@media(min-width:760px){.cols{grid-template-columns:repeat(3,1fr)}}
+.col{background:#eef1ef;border-radius:14px;padding:10px}
+.col h2{font-size:16px;margin:2px 4px 10px;display:flex;justify-content:space-between}
+.col h2 span{color:var(--muted);font-weight:400}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card .t{font-weight:600}
+.card .m{color:var(--muted);font-size:15px;margin-top:2px}
+.card .due{font-size:15px;margin-top:4px}
+.over{color:var(--warn);font-weight:600}
+.soon{color:var(--amber);font-weight:600}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:20px;background:var(--green2);color:var(--green);margin-right:6px;font-weight:600}
+.moves{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.moves button{font-size:14px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:#fafafa}
+.btn{font-size:17px;padding:10px 16px;border-radius:10px;border:0;background:var(--green);color:#fff;font-weight:600}
+.btn.alt{background:#fff;color:var(--green);border:1px solid var(--green)}
+.btn.danger{background:#fff;color:var(--warn);border:1px solid var(--warn)}
+.fab{position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom) + 78px);z-index:6;width:58px;height:58px;border-radius:50%;font-size:32px;padding:0;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+.empty{color:var(--muted);font-size:15px;padding:6px 4px}
+.list .row{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.sec{font-size:18px;margin:18px 4px 8px}
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,96vw);max-height:92vh}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog form{padding:16px;overflow:auto;max-height:92vh}
+dialog h3{margin:0 0 10px}
+label{display:block;font-size:14px;color:var(--muted);margin:10px 0 3px}
+input,select,textarea{width:100%;font-size:17px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font-family:inherit}
+textarea{min-height:70px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions{display:flex;gap:8px;justify-content:space-between;margin-top:16px;flex-wrap:wrap}
+.photos{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.photos img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.ph{position:relative}
+.ph button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:var(--warn);color:#fff;font-size:14px;padding:0}
+.therapy{background:var(--green2);border-radius:10px;padding:4px 10px 10px;margin-top:8px}
+.bar{height:8px;background:#dfe6e3;border-radius:4px;margin-top:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green)}
+.note{font-size:14px;color:var(--muted)}
+#viewer{width:96vw;max-width:900px}
+#viewer img{width:100%;display:block}
+#print{display:none}
+@media print{
+ body{background:#fff}
+ header,nav,main,.fab,dialog{display:none!important}
+ #print{display:block;font-size:12pt;color:#000;padding:0}
+ #print table{width:100%;border-collapse:collapse}
+ #print th,#print td{border:1px solid #999;padding:5px 6px;text-align:left;vertical-align:top}
+ #print th{background:#eee}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Paper Trail</h1>
+  <select id="who" aria-label="Show"></select>
+</header>
+<main id="main"></main>
+<button class="btn fab" id="fab" aria-label="Add">+</button>
+<nav>
+  <button data-tab="board" class="on"><b>▦</b>Board</button>
+  <button data-tab="week"><b>◷</b>This week</button>
+  <button data-tab="meds"><b>✚</b>What they take</button>
+  <button data-tab="more"><b>☰</b>People &amp; backup</button>
+</nav>
+<div id="print"></div>
+
+<dialog id="dlg"><form id="frm" method="dialog"></form></dialog>
+<dialog id="viewer"><form method="dialog" style="padding:8px"><img id="viewimg" alt=""><div class="actions"><button class="btn">Close</button></div></form></dialog>
+<input type="file" id="importfile" accept=".json,application/json" hidden>
+
+<script>
+"use strict";
+/* ---------- storage: IndexedDB, all data stays on this device ---------- */
+const DBN="papertrail",ST="kv";
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open(DBN,1);r.onupgradeneeded=()=>r.result.createObjectStore(ST);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function kget(k){const d=await idb();return new Promise((res,rej)=>{const r=d.transaction(ST).objectStore(ST).get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function kset(k,v){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction(ST,"readwrite");t.objectStore(ST).put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
+
+let S={people:[],cards:[],meds:[],lastBackup:null};
+async function load(){const v=await kget("state");if(v)S=Object.assign({people:[],cards:[],meds:[],lastBackup:null},v)}
+async function save(){await kset("state",S)}
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const parseD=s=>{if(!s)return null;const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const days=s=>{const d=parseD(s);return d?Math.round((d-today())/864e5):null};
+const fmtD=s=>{const d=parseD(s);return d?d.toLocaleDateString(undefined,{month:"short",day:"numeric"}):""};
+const pname=id=>(S.people.find(p=>p.id===id)||{}).name||"(no one)";
+const COLS=[["wait","Waiting on them"],["mine","My move"],["done","Done"]];
+const TYPES=["Insurance claim","Medicare letter","Referral","Prior approval","Appeal","Bill","Therapy","Other"];
+let tab="board",who="all";
+
+function dueHTML(s,done){const n=days(s);if(n===null)return"";const t=fmtD(s);
+ if(done)return `<div class="due">Due ${t}</div>`;
+ if(n<0)return `<div class="due over">Overdue: ${t}</div>`;
+ if(n===0)return `<div class="due over">Due today</div>`;
+ if(n<=7)return `<div class="due soon">Due ${t} (${n} day${n>1?"s":""})</div>`;
+ return `<div class="due">Due ${t}</div>`}
+const visible=arr=>who==="all"?arr:arr.filter(x=>x.personId===who);
+const waitDays=c=>Math.floor((Date.now()-(c.statusChanged||c.updated||Date.now()))/864e5);
+
+/* ---------- render ---------- */
+function renderWho(){const sel=$("#who");sel.innerHTML=`<option value="all">Everyone</option>`+S.people.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");
+ if(who!=="all"&&!S.people.some(p=>p.id===who))who="all";sel.value=who}
+function render(){renderWho();document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
+ $("#fab").style.display=(tab==="board"||tab==="meds")?"":"none";
+ ({board:rBoard,week:rWeek,meds:rMeds,more:rMore})[tab]()}
+
+function cardHTML(c){let th="";
+ if(c.type==="Therapy"&&(c.visitsAllowed||c.visitsUsed)){const u=+c.visitsUsed||0,a=+c.visitsAllowed||0;const pct=a?Math.min(100,u/a*100):0;
+  th=`<div class="m">${u}${a?` of ${a}`:""} visits used</div>${a?`<div class="bar"><i style="width:${pct}%"></i></div>`:""}`}
+ if(c.type==="Therapy"&&c.approvalEnds&&c.status!=="done"){const n=days(c.approvalEnds);th+=`<div class="due ${n<0?"over":n<=14?"soon":""}">Approval ends ${fmtD(c.approvalEnds)}</div>`}
+ const w=c.status==="wait"?waitDays(c):0;
+ const moves=COLS.filter(([k])=>k!==c.status).map(([k,l])=>`<button type="button" data-move="${c.id}" data-to="${k}">→ ${l}</button>`).join("");
+ return `<div class="card" data-open="${c.id}">
+  <div><span class="tag">${esc(c.type)}</span>${who==="all"?`<span class="note">${esc(pname(c.personId))}</span>`:""}</div>
+  <div class="t">${esc(c.title||"(untitled)")}</div>
+  ${c.spokeTo||c.ref?`<div class="m">${c.spokeTo?"Spoke to "+esc(c.spokeTo):""}${c.spokeTo&&c.ref?" · ":""}${c.ref?"Ref. "+esc(c.ref):""}</div>`:""}
+  ${c.next?`<div class="m">Next: ${esc(c.next)}</div>`:""}
+  ${th}${dueHTML(c.due,c.status==="done")}
+  ${w>=10?`<div class="due soon">Waiting ${w} days</div>`:""}
+  ${c.photos&&c.photos.length?`<div class="note">📎 ${c.photos.length} photo${c.photos.length>1?"s":""}</div>`:""}
+  <div class="moves">${moves}</div></div>`}
+
+function rBoard(){if(!S.people.length){$("#main").innerHTML=welcome();return}
+ const cs=visible(S.cards);
+ const sortK=c=>c.due?parseD(c.due).getTime():9e15;
+ $("#main").innerHTML=`<div class="cols">`+COLS.map(([k,l])=>{let list=cs.filter(c=>c.status===k);
+  list.sort(k==="done"?(a,b)=>(b.statusChanged||0)-(a.statusChanged||0):(a,b)=>sortK(a)-sortK(b));
+  return `<div class="col"><h2>${l}<span>${list.length}</span></h2>${list.map(cardHTML).join("")||`<div class="empty">Nothing here.</div>`}</div>`}).join("")+`</div>`}
+
+function welcome(){return `<div class="list"><div class="row"><h3 style="margin-top:4px">Welcome</h3>
+ <p>Paper Trail keeps every open claim, letter, referral and therapy in one place, for everyone you care for.</p>
+ <p><b>Everything you enter stays on this device.</b> Nothing is sent anywhere.</p>
+ <p>Start by adding the people you look after.</p>
+ <button class="btn" type="button" id="addPerson1">Add a person</button></div></div>`}
+
+function rWeek(){const cs=visible(S.cards).filter(c=>c.status!=="done");const out=[];
+ cs.forEach(c=>{const n=days(c.due);if(n!==null&&n<=7)out.push({k:n,h:`${n<0?"<span class='over'>Overdue</span>":n===0?"<span class='over'>Today</span>":fmtD(c.due)}: <b>${esc(c.title)}</b>`,c});
+  if(c.type==="Therapy"&&c.approvalEnds){const m=days(c.approvalEnds);if(m!==null&&m<=14)out.push({k:m,h:`${fmtD(c.approvalEnds)}: therapy approval ends, <b>${esc(c.title)}</b>`,c})}
+  if(c.type==="Therapy"&&+c.visitsAllowed&&(+c.visitsAllowed-(+c.visitsUsed||0))<=2)out.push({k:50,h:`Only ${+c.visitsAllowed-(+c.visitsUsed||0)} visit(s) left: <b>${esc(c.title)}</b>`,c});
+  if(c.status==="wait"&&waitDays(c)>=10)out.push({k:100,h:`Waiting ${waitDays(c)} days, worth a call: <b>${esc(c.title)}</b>`,c})});
+ const ms=visible(S.meds).filter(m=>{const n=days(m.refill);return n!==null&&n<=7});
+ ms.forEach(m=>out.push({k:days(m.refill),h:`${fmtD(m.refill)}: refill <b>${esc(m.name)}</b>`,m}));
+ out.sort((a,b)=>a.k-b.k);
+ $("#main").innerHTML=`<div class="sec">This week</div><div class="list">`+(out.map(o=>`<div class="row" ${o.c?`data-open="${o.c.id}"`:`data-med="${o.m.id}"`}>${o.h}<div class="note">${esc(pname((o.c||o.m).personId))}</div></div>`).join("")||`<div class="empty">Nothing due in the next 7 days, and nothing waiting too long.</div>`)+`</div>`}
+
+function rMeds(){if(!S.people.length){$("#main").innerHTML=welcome();return}
+ const ppl=who==="all"?S.people:S.people.filter(p=>p.id===who);
+ $("#main").innerHTML=ppl.map(p=>{const ms=S.meds.filter(m=>m.personId===p.id).sort((a,b)=>(a.kind||"").localeCompare(b.kind||"")||a.name.localeCompare(b.name));
+  return `<div class="sec" style="display:flex;justify-content:space-between;align-items:center">${esc(p.name)}<button class="btn alt" type="button" data-print="${p.id}" style="font-size:15px;padding:6px 12px">Print list</button></div><div class="list">`+
+  (ms.map(m=>{const n=days(m.refill);return `<div class="row" data-med="${m.id}"><span class="tag">${esc(m.kind||"")}</span><b>${esc(m.name)}</b>${m.dose?" · "+esc(m.dose):""}
+   ${m.when?`<div class="m">${esc(m.when)}</div>`:""}${m.prescriber||m.source?`<div class="note">${m.prescriber?"From "+esc(m.prescriber):""}${m.prescriber&&m.source?" · ":""}${m.source?"Bought at "+esc(m.source):""}</div>`:""}
+   ${m.refill?`<div class="due ${n<0?"over":n<=7?"soon":""}">Refill ${fmtD(m.refill)}</div>`:""}</div>`}).join("")||`<div class="empty">Nothing listed yet. Tap + to add.</div>`)+`</div>`}).join("")}
+
+function rMore(){const lb=S.lastBackup?new Date(S.lastBackup).toLocaleDateString():"never";
+ $("#main").innerHTML=`<div class="sec">People</div><div class="list">${S.people.map(p=>`<div class="row" data-person="${p.id}"><b>${esc(p.name)}</b><div class="note">${S.cards.filter(c=>c.personId===p.id&&c.status!=="done").length} open · ${S.meds.filter(m=>m.personId===p.id).length} on the list</div></div>`).join("")||`<div class="empty">No one yet.</div>`}
+ <button class="btn" type="button" id="addPerson2">Add a person</button></div>
+ <div class="sec">Backup</div><div class="list"><div class="row">
+ <p style="margin-top:0">Everything is kept only on this device. Save a backup now and then (to Files or iCloud Drive) so nothing is lost if the device is.</p>
+ <p class="note">Last backup: ${lb}</p>
+ <div class="actions" style="justify-content:flex-start"><button class="btn" type="button" id="export">Save a backup</button><button class="btn alt" type="button" id="import">Load a backup</button></div></div></div>
+ <div class="sec">Put it on the Home Screen</div><div class="list"><div class="row">In Safari, tap the Share button (square with an arrow), then <b>Add to Home Screen</b>. It then opens like any other app.</div></div>`}
+
+/* ---------- dialogs ---------- */
+const dlg=$("#dlg"),frm=$("#frm");
+function personOpts(sel){return S.people.map(p=>`<option value="${p.id}" ${p.id===sel?"selected":""}>${esc(p.name)}</option>`).join("")}
+let editPhotos=[];
+function openCard(id){const c=id?S.cards.find(x=>x.id===id):{id:null,personId:who!=="all"?who:(S.people[0]||{}).id,type:"Insurance claim",status:"mine",photos:[]};
+ if(!c)return;editPhotos=[...(c.photos||[])];
+ frm.innerHTML=`<h3>${id?"Edit":"New"} item</h3>
+ <div class="two"><div><label>For</label><select name="personId">${personOpts(c.personId)}</select></div>
+ <div><label>Kind</label><select name="type">${TYPES.map(t=>`<option ${t===c.type?"selected":""}>${t}</option>`).join("")}</select></div></div>
+ <label>What is it?</label><input name="title" value="${esc(c.title)}" placeholder="e.g. Claim for the March visit" required>
+ <div class="two"><div><label>Spoke to</label><input name="spokeTo" value="${esc(c.spokeTo)}" placeholder="Name"></div>
+ <div><label>Reference number</label><input name="ref" value="${esc(c.ref)}"></div></div>
+ <label>What happens next</label><input name="next" value="${esc(c.next)}" placeholder="e.g. They call back">
+ <div class="two"><div><label>By when</label><input type="date" name="due" value="${esc(c.due)}"></div>
+ <div><label>Where it stands</label><select name="status">${COLS.map(([k,l])=>`<option value="${k}" ${k===c.status?"selected":""}>${l}</option>`).join("")}</select></div></div>
+ <div class="therapy" id="thx" style="${c.type==="Therapy"?"":"display:none"}"><label>Therapy visits</label>
+  <div class="two"><input type="number" inputmode="numeric" name="visitsUsed" value="${esc(c.visitsUsed)}" placeholder="Used"><input type="number" inputmode="numeric" name="visitsAllowed" value="${esc(c.visitsAllowed)}" placeholder="Allowed"></div>
+  <label>Approval or referral ends</label><input type="date" name="approvalEnds" value="${esc(c.approvalEnds)}">
+  ${id?`<div class="actions" style="justify-content:flex-start"><button type="button" class="btn alt" id="plusVisit">+1 visit</button></div>`:""}</div>
+ <label>Notes</label><textarea name="notes">${esc(c.notes)}</textarea>
+ <label>Photos of letters</label><div class="photos" id="phs"></div>
+ <input type="file" accept="image/*" id="phin" multiple style="margin-top:6px">
+ <div class="actions">${id?`<button type="button" class="btn danger" id="del">Delete</button>`:"<span></span>"}
+ <span style="display:flex;gap:8px"><button type="button" class="btn alt" id="cancel">Cancel</button><button class="btn" id="ok">Save</button></span></div>`;
+ drawPhotos();
+ frm.type.onchange=()=>{$("#thx").style.display=frm.type.value==="Therapy"?"":"none"};
+ $("#phin").onchange=async e=>{for(const f of e.target.files)editPhotos.push(await shrink(f));drawPhotos()};
+ if($("#plusVisit"))$("#plusVisit").onclick=()=>{frm.visitsUsed.value=(+frm.visitsUsed.value||0)+1};
+ $("#cancel").onclick=()=>dlg.close();
+ if(id)$("#del").onclick=async()=>{if(confirm("Delete this item? This cannot be undone.")){S.cards=S.cards.filter(x=>x.id!==id);await save();dlg.close();render()}};
+ frm.onsubmit=async e=>{e.preventDefault();const f=new FormData(frm);const o=Object.fromEntries(f.entries());
+  const now=Date.now();
+  if(id){const x=S.cards.find(y=>y.id===id);if(x.status!==o.status)x.statusChanged=now;Object.assign(x,o,{photos:editPhotos,updated:now})}
+  else S.cards.push(Object.assign({id:uid(),created:now,updated:now,statusChanged:now},o,{photos:editPhotos}));
+  await save();dlg.close();render()};
+ dlg.showModal()}
+function drawPhotos(){$("#phs").innerHTML=editPhotos.map((p,i)=>`<div class="ph"><img src="${p}" data-view="${i}" alt="letter"><button type="button" data-rmph="${i}">×</button></div>`).join("")||`<span class="note">None yet.</span>`;
+ $("#phs").querySelectorAll("[data-rmph]").forEach(b=>b.onclick=()=>{if(confirm("Remove this photo?")){editPhotos.splice(+b.dataset.rmph,1);drawPhotos()}});
+ $("#phs").querySelectorAll("[data-view]").forEach(im=>im.onclick=()=>{$("#viewimg").src=editPhotos[+im.dataset.view];$("#viewer").showModal()})}
+function shrink(file){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const M=1600,s=Math.min(1,M/Math.max(im.width,im.height));
+ const cv=document.createElement("canvas");cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);res(cv.toDataURL("image/jpeg",.72))};im.src=r.result};r.readAsDataURL(file)})}
+
+function openMed(id){const m=id?S.meds.find(x=>x.id===id):{personId:who!=="all"?who:(S.people[0]||{}).id,kind:"Prescription"};if(!m)return;
+ frm.innerHTML=`<h3>${id?"Edit":"Add to"} what they take</h3>
+ <div class="two"><div><label>For</label><select name="personId">${personOpts(m.personId)}</select></div>
+ <div><label>Kind</label><select name="kind">${["Prescription","Over the counter","Vitamin","Mineral","Supplement"].map(k=>`<option ${k===m.kind?"selected":""}>${k}</option>`).join("")}</select></div></div>
+ <label>Name</label><input name="name" value="${esc(m.name)}" required>
+ <div class="two"><div><label>Dose</label><input name="dose" value="${esc(m.dose)}" placeholder="e.g. 500 mg"></div><div><label>When</label><input name="when" value="${esc(m.when)}" placeholder="e.g. morning, with food"></div></div>
+ <div class="two"><div><label>Prescribed or recommended by</label><input name="prescriber" value="${esc(m.prescriber)}"></div><div><label>Bought at</label><input name="source" value="${esc(m.source)}"></div></div>
+ <label>Refill due</label><input type="date" name="refill" value="${esc(m.refill)}">
+ <label>Notes</label><textarea name="notes">${esc(m.notes)}</textarea>
+ <div class="actions">${id?`<button type="button" class="btn danger" id="del">Delete</button>`:"<span></span>"}
+ <span style="display:flex;gap:8px"><button type="button" class="btn alt" id="cancel">Cancel</button><button class="btn">Save</button></span></div>`;
+ $("#cancel").onclick=()=>dlg.close();
+ if(id)$("#del").onclick=async()=>{if(confirm("Delete this from the list?")){S.meds=S.meds.filter(x=>x.id!==id);await save();dlg.close();render()}};
+ frm.onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(new FormData(frm).entries());
+  if(id)Object.assign(S.meds.find(x=>x.id===id),o);else S.meds.push(Object.assign({id:uid()},o));await save();dlg.close();render()};
+ dlg.showModal()}
+
+function openPerson(id){const p=id?S.people.find(x=>x.id===id):{name:""};
+ frm.innerHTML=`<h3>${id?"Edit person":"Add a person"}</h3><label>Name</label><input name="name" value="${esc(p.name)}" required placeholder="e.g. Mom">
+ <div class="actions">${id?`<button type="button" class="btn danger" id="del">Remove</button>`:"<span></span>"}
+ <span style="display:flex;gap:8px"><button type="button" class="btn alt" id="cancel">Cancel</button><button class="btn">Save</button></span></div>`;
+ $("#cancel").onclick=()=>dlg.close();
+ if(id)$("#del").onclick=async()=>{const n=S.cards.filter(c=>c.personId===id).length+S.meds.filter(m=>m.personId===id).length;
+  if(confirm(n?`Remove ${p.name} and their ${n} item(s)? This cannot be undone.`:`Remove ${p.name}?`)){S.people=S.people.filter(x=>x.id!==id);S.cards=S.cards.filter(c=>c.personId!==id);S.meds=S.meds.filter(m=>m.personId!==id);await save();dlg.close();render()}};
+ frm.onsubmit=async e=>{e.preventDefault();const name=frm.name.value.trim();if(!name)return;if(id)p.name=name;else S.people.push({id:uid(),name});await save();dlg.close();render()};
+ dlg.showModal()}
+
+function printMeds(pid){const p=S.people.find(x=>x.id===pid);const ms=S.meds.filter(m=>m.personId===pid);
+ $("#print").innerHTML=`<h2 style="margin:0 0 4px">What ${esc(p.name)} takes</h2><div style="margin-bottom:10px">Printed ${new Date().toLocaleDateString()}</div>
+ <table><tr><th>Name</th><th>Kind</th><th>Dose</th><th>When</th><th>Prescribed / recommended by</th><th>Notes</th></tr>
+ ${ms.map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.kind)}</td><td>${esc(m.dose)}</td><td>${esc(m.when)}</td><td>${esc(m.prescriber)}</td><td>${esc(m.notes)}</td></tr>`).join("")||`<tr><td colspan="6">Nothing listed.</td></tr>`}</table>`;
+ window.print()}
+
+/* ---------- backup ---------- */
+async function doExport(){S.lastBackup=Date.now();await save();
+ const blob=new Blob([JSON.stringify({app:"Paper Trail",version:1,saved:new Date().toISOString(),data:S})],{type:"application/json"});
+ const name=`Paper Trail backup ${new Date().toISOString().slice(0,10)}.json`;
+ const file=new File([blob],name,{type:"application/json"});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});render();return}catch(e){if(e.name==="AbortError"){render();return}}}
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();render()}
+$("#importfile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j.data||!Array.isArray(j.data.cards))throw 0;
+ if(confirm(`Load this backup from ${j.saved?new Date(j.saved).toLocaleDateString():"an unknown date"}? It replaces what is on this device now.`)){S=Object.assign({people:[],cards:[],meds:[]},j.data);await save();render();alert("Backup loaded.")}}catch{alert("That file is not a Paper Trail backup.")}e.target.value=""};
+
+/* ---------- events ---------- */
+document.addEventListener("click",e=>{const t=e.target;
+ const mv=t.closest("[data-move]");if(mv){e.stopPropagation();const c=S.cards.find(x=>x.id===mv.dataset.move);c.status=mv.dataset.to;c.statusChanged=Date.now();save().then(render);return}
+ const op=t.closest("[data-open]");if(op&&!t.closest("dialog")){openCard(op.dataset.open);return}
+ const md=t.closest("[data-med]");if(md){openMed(md.dataset.med);return}
+ const pr=t.closest("[data-print]");if(pr){printMeds(pr.dataset.print);return}
+ const pe=t.closest("[data-person]");if(pe){openPerson(pe.dataset.person);return}
+ if(t.id==="addPerson1"||t.id==="addPerson2")openPerson();
+ if(t.id==="export")doExport();
+ if(t.id==="import")$("#importfile").click();
+ const nb=t.closest("nav button");if(nb){tab=nb.dataset.tab;render();window.scrollTo(0,0)}});
+$("#fab").onclick=()=>{if(!S.people.length){openPerson();return}tab==="meds"?openMed():openCard()};
+$("#who").onchange=e=>{who=e.target.value;render()};
+
+(async()=>{await load();render();
+ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+ if("serviceWorker"in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js")})();
+</script>
+</body>
+</html>
