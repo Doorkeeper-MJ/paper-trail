@@ -62,6 +62,7 @@ textarea{min-height:70px}
 .bar{height:8px;background:#dfe6e3;border-radius:4px;margin-top:4px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--green)}
 .note{font-size:14px;color:var(--muted)}
+.nudge{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#fff7e6;border:1px solid var(--amber);border-radius:12px;padding:12px 14px;margin:0 0 14px}
 #viewer{width:96vw;max-width:900px}
 #viewer img{width:100%;display:block}
 #print{display:none}
@@ -117,7 +118,7 @@ const fmtD=s=>{const d=parseD(s);return d?d.toLocaleDateString(undefined,{month:
 const pname=id=>(S.people.find(p=>p.id===id)||{}).name||"(no one)";
 const COLS=[["wait","Waiting on them"],["mine","My move"],["done","Done"]];
 const TYPES=["Insurance claim","Medicare letter","Referral","Prior approval","Appeal","Bill","Therapy","Other"];
-let tab="board",who="all";
+let tab="board",who="all",PROT=null,HOME=false;
 
 function dueHTML(s,done){const n=days(s);if(n===null)return"";const t=fmtD(s);
  if(done)return `<div class="due">Due ${t}</div>`;
@@ -151,10 +152,16 @@ function cardHTML(c){let th="";
   ${c.photos&&c.photos.length?`<div class="note">📎 ${c.photos.length} photo${c.photos.length>1?"s":""}</div>`:""}
   <div class="moves">${moves}</div></div>`}
 
+function backupNudge(){if(!(S.cards.length||S.meds.length))return"";
+ const n=S.lastBackup?Math.floor((Date.now()-S.lastBackup)/864e5):null;if(n!==null&&n<7)return"";
+ return `<div class="nudge"><span>${n===null?"No backup has been saved yet.":`Last backup was ${n} days ago.`} A backup keeps everything safe if this device is lost or cleared.</span><button class="btn" type="button" id="export">Save a backup</button></div>`}
+function protHTML(){if(PROT)return `<p class="note" id="prot"><b>Protected:</b> this device has agreed to keep Paper Trail's entries.</p>`;
+ if(HOME)return `<p class="note" id="prot"><b>Opened from the Home Screen icon.</b> That is the safe way to use Paper Trail.</p>`;
+ return `<p class="over" id="prot">Not protected. This is an ordinary browser tab, and the browser may clear the entries after a week without a visit. Add Paper Trail to the Home Screen (see below) and always open it from that icon.</p>`}
 function rBoard(){if(!S.people.length){$("#main").innerHTML=welcome();return}
  const cs=visible(S.cards);
  const sortK=c=>c.due?parseD(c.due).getTime():9e15;
- $("#main").innerHTML=`<div class="cols">`+COLS.map(([k,l])=>{let list=cs.filter(c=>c.status===k);
+ $("#main").innerHTML=backupNudge()+`<div class="cols">`+COLS.map(([k,l])=>{let list=cs.filter(c=>c.status===k);
   list.sort(k==="done"?(a,b)=>(b.statusChanged||0)-(a.statusChanged||0):(a,b)=>sortK(a)-sortK(b));
   return `<div class="col"><h2>${l}<span>${list.length}</span></h2>${list.map(cardHTML).join("")||`<div class="empty">Nothing here.</div>`}</div>`}).join("")+`</div>`}
 
@@ -187,7 +194,7 @@ function rMore(){const lb=S.lastBackup?new Date(S.lastBackup).toLocaleDateString
  <button class="btn" type="button" id="addPerson2">Add a person</button></div>
  <div class="sec">Backup</div><div class="list"><div class="row">
  <p style="margin-top:0">Everything is kept only on this device. Save a backup now and then (to Files or iCloud Drive) so nothing is lost if the device is.</p>
- <p class="note">Last backup: ${lb}</p>
+ <p class="note">Last backup: ${lb}</p>${protHTML()}
  <div class="actions" style="justify-content:flex-start"><button class="btn" type="button" id="export">Save a backup</button><button class="btn alt" type="button" id="import">Load a backup</button></div></div></div>
  <div class="sec">Put it on the Home Screen</div><div class="list"><div class="row">In Safari, tap the Share button (square with an arrow), then <b>Add to Home Screen</b>. It then opens like any other app.</div></div>`}
 
@@ -290,8 +297,9 @@ document.addEventListener("click",e=>{const t=e.target;
 $("#fab").onclick=()=>{if(!S.people.length){openPerson();return}tab==="meds"?openMed():openCard()};
 $("#who").onchange=e=>{who=e.target.value;render()};
 
-(async()=>{await load();render();
- if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+(async()=>{await load();
+ HOME=navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);render();
+ try{if(navigator.storage&&navigator.storage.persist){PROT=await navigator.storage.persist();render()}}catch(e){}
  if("serviceWorker"in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js")})();
 </script>
 </body>
